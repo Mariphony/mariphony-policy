@@ -1,0 +1,157 @@
+# Environmental Impact Assessment and Acoustic Zoning Report
+
+| Field | Value |
+| --- | --- |
+| Report ID | {{ report_id }} |
+| Generated | {{ generated_at_human }} |
+| Project | {{ project.project_name }} ({{ project.project_id }}) |
+| Developer | {{ project.developer }} |
+| Activity | {{ project.activity_type }} |
+| Location | {{ project.region }}, {{ project.country }} ({{ "%.4f"|format(project.latitude_deg) }}, {{ "%.4f"|format(project.longitude_deg) }}) |
+| Schedule | {{ project.start_date }} for {{ project.duration_days }} days |
+| Rulebook | {{ rulebook_version }} |
+| Determination | **{{ determination }}** |
+
+> Screening draft prepared for regulator review. Thresholds are illustrative screening values and do not replace a regulator-approved assessment.
+
+## 1. Executive summary
+
+This report screens **{{ project.project_name }}** in {{ project.region }}, {{ project.country }}, proposed by {{ project.developer }} as a {{ project.activity_type }} activity. The multi-taxa rulebook (version {{ rulebook_version }}) returns an overall determination of **{{ determination }}** across {{ evaluations|length }} taxon groups: {{ pass_count }} PASS, {{ caution_count }} CAUTION, and {{ fail_count }} FAIL.
+
+{% if failing_labels %}
+- **FAIL:** {{ failing_labels|join("; ") }}
+{% endif %}
+{% if caution_labels %}
+- **CAUTION:** {{ caution_labels|join("; ") }}
+{% endif %}
+- Acoustic footprints screened: {{ footprints|length }}
+- Total insonified area: {{ "%.1f"|format(total_area_km2) }} km²
+- Maximum footprint radius: {{ "%.0f"|format(max_radius_m) }} m
+
+{% if protected_area %}
+The project area lies within **{{ protected_area.name }}** ({{ protected_area.designation }}). Acoustic zone: {{ protected_area.acoustic_zone }}.
+{% endif %}
+
+## 2. Project description
+
+{% if project.description %}
+{{ project.description }}
+{% else %}
+No further project description was supplied. The assessment covers the acoustic footprints listed in Section 3 over {{ project.duration_days }} days starting {{ project.start_date }}.
+{% endif %}
+
+## 3. Acoustic footprints
+
+| Footprint | Source type | Centre (lat, lon) | Band (Hz) | Source level (dB re 1 µPa @ 1 m) | Radius (m) | Area (km²) | Duration (h) | Schedule |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+{% for footprint in footprints %}
+| {{ footprint.footprint_id }}: {{ footprint.label }} | {{ footprint.source_type }} | {{ "%.4f"|format(footprint.latitude_deg) }}, {{ "%.4f"|format(footprint.longitude_deg) }} | {{ "%.0f"|format(footprint.frequency_min_hz) }}–{{ "%.0f"|format(footprint.frequency_max_hz) }} | {{ "%.1f"|format(footprint.source_level_db) }} | {{ "%.0f"|format(footprint.radius_m) }} | {{ "%.2f"|format(footprint.effective_area_km2()) }} | {{ "%.1f"|format(footprint.duration_hours) }} | {{ footprint.schedule }} |
+{% endfor %}
+
+**Total insonified area:** {{ "%.2f"|format(total_area_km2) }} km². **Maximum footprint radius:** {{ "%.0f"|format(max_radius_m) }} m.
+
+{% for footprint in footprints %}
+{% if footprint.description %}
+- **{{ footprint.footprint_id }}** — {{ footprint.description }}
+{% endif %}
+{% endfor %}
+
+## 4. Marine protected area acoustic zoning
+
+{% if protected_area %}
+**Protected area:** {{ protected_area.name }} ({{ protected_area.designation }})
+
+**Acoustic zone:** {{ protected_area.acoustic_zone }}
+
+{% if protected_area.restrictions %}
+Management restrictions that apply inside this zone:
+
+{% for restriction in protected_area.restrictions %}
+- {{ restriction }}
+{% endfor %}
+{% else %}
+No additional acoustic restrictions were supplied for this zone.
+{% endif %}
+{% else %}
+No marine protected area designation was supplied for this screening. The assessment applies the general multi-taxa thresholds in Section 5.
+{% endif %}
+
+## 5. Multi-taxa threshold evaluation
+
+**Overall determination: {{ determination }}** ({{ pass_count }} PASS, {{ caution_count }} CAUTION, {{ fail_count }} FAIL; rulebook {{ rulebook_version }}).
+
+{% if unassessed_metrics %}
+**Not assessed:** {{ unassessed_metrics|join(", ") }}. Supply the missing exposure data before a final regulatory decision.
+{% endif %}
+
+| Taxon group | Status | Governing metric | Margin to fail | Behavioural ceiling |
+| --- | --- | --- | --- | --- |
+{% for evaluation in evaluations %}
+| {{ evaluation.label }} | **{{ evaluation.status }}** | {{ evaluation.governing_metric or "n/a" }} | {% if evaluation.governing_margin is not none %}{{ "%+.2f"|format(evaluation.governing_margin) }}{% else %}n/a{% endif %} | {{ "Reached" if evaluation.behavioural_ceiling_exceeded else "Not reached" }} |
+{% endfor %}
+
+### 5.1 Metric detail per taxon group
+
+{% for evaluation in evaluations %}
+#### {{ evaluation.label }} — {{ evaluation.status }}
+
+{% if evaluation.behavioural_ceiling_exceeded %}
+Strict behavioural or sonar ceiling reached. This group is at least a CAUTION result even when numeric limits appear compliant.
+{% endif %}
+
+| Metric | Measured | Caution limit | Fail limit | Margin to fail | Status |
+| --- | --- | --- | --- | --- | --- |
+{% for check in evaluation.checks %}
+| {{ check.metric }} ({{ check.unit }}) | {% if check.measured is not none %}{{ "%.2f"|format(check.measured) }}{% else %}not assessed{% endif %} | {{ "%.2f"|format(check.caution_limit) }} | {{ "%.2f"|format(check.fail_limit) }} | {% if check.margin_to_fail is not none %}{{ "%+.2f"|format(check.margin_to_fail) }}{% else %}n/a{% endif %} | {{ check.status }} |
+{% endfor %}
+
+{% endfor %}
+
+## 6. PCoD population trajectory
+
+{% if pcod %}
+**Scenario:** {{ pcod.scenario_label }} · **Unit:** {{ pcod.population_unit }}
+
+| Year | Baseline ({{ pcod.population_unit }}) | Scenario ({{ pcod.population_unit }}) |
+| --- | --- | --- |
+{% for year in pcod.years %}
+| {{ year }} | {{ "%.1f"|format(pcod.baseline_population[loop.index0]) }} | {{ "%.1f"|format(pcod.scenario_population[loop.index0]) }} |
+{% endfor %}
+
+- Scenario change ({{ pcod.years[0] }}–{{ pcod.years[-1] }}): {% if pcod.scenario_change_pct() is not none %}{{ "%+.1f"|format(pcod.scenario_change_pct()) }}%{% else %}not available{% endif %}
+- Baseline change ({{ pcod.years[0] }}–{{ pcod.years[-1] }}): {% if pcod.baseline_change_pct() is not none %}{{ "%+.1f"|format(pcod.baseline_change_pct()) }}%{% else %}not available{% endif %}
+- Final-year baseline minus scenario: {{ "%.1f"|format(pcod.avoided_loss()) }} {{ pcod.population_unit }} ({{ pcod.years[-1] }})
+{% else %}
+No PCoD trajectory was supplied. Population-level consequences were not modelled in this report.
+{% endif %}
+
+## 7. Determination and conditions
+
+**Determination: {{ determination }}**
+
+{% if determination == "FAIL" %}
+The scenario exceeds at least one fail threshold. The activity should not proceed under this scenario without redesign, additional mitigation, or a revised exposure assessment.
+{% elif determination == "CAUTION" %}
+The scenario remains within fail thresholds but exceeds caution thresholds. Additional mitigation and monitoring are required before approval.
+{% else %}
+The scenario is at or below every assessed caution threshold. Standard monitoring and reporting conditions apply.
+{% endif %}
+
+Recommended conditions and mitigation:
+
+{% for recommendation in recommendations %}
+{{ loop.index }}. {{ recommendation }}
+{% endfor %}
+
+## 8. References
+
+{% for reference in references %}
+- {{ reference }}
+{% endfor %}
+
+## 9. Scope and limitations
+
+- Thresholds are illustrative screening values adapted from published guidance. The responsible regulator determines final limits.
+- Pressure is screened with SPL rms, SPL peak, and cumulative SEL. Particle motion is screened with rms particle acceleration.
+- Communication-space masking is assessed from baseline and project band noise levels. When noise data are missing, the metric is marked as not assessed.
+- This automated report is a screening draft. It does not replace expert review or statutory consultation.
