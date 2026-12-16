@@ -22,6 +22,7 @@ from mariphony_policy.thresholds import (
     RULEBOOK_VERSION,
     AcousticExposure,
     RulebookEvaluation,
+    SpectralExposureInput,
     TaxonGroup,
     evaluate_exposure,
     get_rulebook,
@@ -68,6 +69,7 @@ class ThresholdEvaluationRequest(APIModel):
     exposure: AcousticExposure
     rulebook_version: str = Field(default=RULEBOOK_VERSION, min_length=1, max_length=32)
     taxon_groups: list[TaxonGroup] | None = Field(default=None, min_length=1, max_length=8)
+    spectrum: SpectralExposureInput | None = None
 
 
 class RestorationPlanAndTrackRequest(APIModel):
@@ -128,7 +130,7 @@ def create_app() -> FastAPI:
             "Conservation and regulatory engineering: multi-taxa acoustic rulebook, "
             "whale-safe routing, EIA reporting, and reef acoustic restoration."
         ),
-        version="0.1.0",
+        version="0.2.0",
     )
     application.add_middleware(
         CORSMiddleware,
@@ -160,6 +162,7 @@ def create_app() -> FastAPI:
                 payload.exposure,
                 rulebook=rulebook,
                 groups=payload.taxon_groups,
+                spectrum=payload.spectrum,
             )
         except (KeyError, ValueError) as error:
             raise HTTPException(

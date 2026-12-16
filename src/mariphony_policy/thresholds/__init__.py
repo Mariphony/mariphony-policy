@@ -1,4 +1,4 @@
-"""Acoustic impact thresholds and the versioned rulebook."""
+"""Acoustic impact thresholds, auditory weighting, and the versioned rulebook."""
 
 from mariphony_policy.thresholds.rulebook import (
     ACTIVE_SPACE_DIMENSIONS,
@@ -19,6 +19,19 @@ from mariphony_policy.thresholds.rulebook import (
     evaluate_exposure,
     get_rulebook,
 )
+from mariphony_policy.thresholds.weighting import (
+    WEIGHTING_CATALOG,
+    GuidanceStandard,
+    HearingGroup,
+    SourceImpulsivity,
+    SpectralExposureInput,
+    WeightedExposureAssessment,
+    WeightingParameters,
+    auditory_weighting_db,
+    compute_weighted_sel_24h_db,
+    evaluate_weighted_spectrum,
+    get_weighting_parameters,
+)
 
 __all__ = [
     "ACTIVE_SPACE_DIMENSIONS",
@@ -26,16 +39,27 @@ __all__ = [
     "REFERENCE_SPREADING_LOG10_R",
     "RULEBOOKS",
     "RULEBOOK_VERSION",
+    "WEIGHTING_CATALOG",
     "AcousticExposure",
     "AcousticRulebook",
     "EvaluationStatus",
+    "GuidanceStandard",
+    "HearingGroup",
     "MetricEvaluation",
     "RulebookEvaluation",
+    "SourceImpulsivity",
+    "SpectralExposureInput",
     "TaxonEvaluation",
     "TaxonGroup",
     "TaxonThresholdRule",
     "ThresholdPair",
+    "WeightedExposureAssessment",
+    "WeightingParameters",
+    "auditory_weighting_db",
     "communication_space_loss_pct",
+    "compute_weighted_sel_24h_db",
     "evaluate_exposure",
+    "evaluate_weighted_spectrum",
     "get_rulebook",
+    "get_weighting_parameters",
 ]

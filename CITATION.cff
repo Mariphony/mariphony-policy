@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+title: "mariphony-policy: Multi-Taxa Marine Noise Rulebook, Auditory Weighting (NMFS 2024 v3.0 & Southall 2019), Maritime Routing, EIA, and Reef Restoration"
+message: "If you use mariphony-policy in your research, please cite it using the metadata from this file."
+type: software
+authors:
+  - alias: Alphalite07
+    email: anbuvetri22@gmail.com
+repository-code: "https://github.com/Mariphony/mariphony-policy"
+url: "https://github.com/Mariphony/mariphony-policy"
+license: Apache-2.0
+version: "0.2.0-dev"
+date-released: "2026-12-16"
+keywords:
+  - marine-policy
+  - underwater-noise
+  - auditory-weighting
+  - nmfs-2024
+  - southall-2019
+  - coral-reef-restoration

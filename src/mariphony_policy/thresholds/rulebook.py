@@ -32,6 +32,12 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from mariphony_policy.thresholds.weighting import (
+    SpectralExposureInput,
+    WeightedExposureAssessment,
+    evaluate_weighted_spectrum,
+)
+
 RULEBOOK_VERSION = "2026.1"
 """Version identifier of the default screening rulebook."""
 
@@ -489,6 +495,7 @@ class RulebookEvaluation(BaseModel):
     failing_groups: tuple[TaxonGroup, ...]
     masking_loss_pct: float | None
     unassessed_metrics: tuple[str, ...]
+    weighted_assessments: tuple[WeightedExposureAssessment, ...] = ()
     references: tuple[str, ...]
 
 
@@ -807,6 +814,7 @@ def evaluate_exposure(
     *,
     rulebook: AcousticRulebook | None = None,
     groups: Sequence[TaxonGroup] | None = None,
+    spectrum: SpectralExposureInput | None = None,
 ) -> RulebookEvaluation:
     """Evaluate one acoustic exposure against the multi-taxa rulebook.
 
@@ -853,6 +861,7 @@ def evaluate_exposure(
     unassessed: tuple[str, ...] = (
         () if masking_loss is not None else ("communication_space_loss_pct",)
     )
+    weighted = evaluate_weighted_spectrum(spectrum) if spectrum is not None else ()
     return RulebookEvaluation(
         rulebook_version=active_rulebook.version,
         effective_date=active_rulebook.effective_date,
@@ -867,5 +876,6 @@ def evaluate_exposure(
         ),
         masking_loss_pct=masking_loss,
         unassessed_metrics=unassessed,
+        weighted_assessments=weighted,
         references=active_rulebook.references,
     )
