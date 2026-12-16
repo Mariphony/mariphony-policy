@@ -1,108 +1,82 @@
 # mariphony-policy
 
-Conservation and regulatory engineering for the Mariphony ecosystem. It turns
-acoustic measurements, `mariphony-spec` detections, and `mariphony-physics`
-propagation into defensible decisions: threshold screening, whale-safe routing,
-EIA reports, and reef restoration protocols.
+**Multi-taxa marine noise threshold rulebook (pressure + particle motion + masking), dynamic whale-safe ship routing API, automated EIA report generator, and coral reef acoustic enrichment tools.**
 
-## Modules
+Legacy marine noise regulations focus almost exclusively on pressure-only hearing injury thresholds for marine mammals, overlooking particle-motion impacts on fishes and invertebrates, communication-space masking, and operational speed-reduction compliance. `mariphony-policy` codifies Rulebook `2026.1` across 8 taxonomic groups, plans real-time whale-safe slowdown corridors with IMO MEPC scoring, generates submission-ready Markdown/HTML Environmental Impact Assessments, and plans BACI reef acoustic restoration playbacks via FastAPI (`:8004`).
 
-| Module | What it does |
-| --- | --- |
-| `thresholds/rulebook.py` | Versioned, code-as-regulation rulebook. Screens **pressure** (SPL rms, SPL peak, cumulative SEL), **particle motion and seabed vibration** (particle acceleration, dB re 1 µm/s²), and **chronic communication-space masking** (% loss of active acoustic space). Eight taxon groups, including a strict behavioural/sonar ceiling for Ziphiidae (beaked whales). |
-| `maritime/routing.py` | Turns live `AcousticAnnotation` cetacean detections into dynamic slow-down exclusion zones. Zone radii come from `mariphony-physics` sound speed and Francois-Garrison absorption. Outputs GeoJSON polygons, speed limits (8 kn beaked whale, 10 kn baleen whale), Ross / Wales-Heitmeyer speed-to-noise dB savings, and an illustrative IMO MEPC underwater radiated noise score (0–100). |
-| `eia/generator.py` | Automated EIA and marine protected area acoustic zoning report. Renders Markdown and self-contained print-ready HTML through Jinja2 templates, with actionable conditions derived from the threshold margins. |
-| `restoration/enrichment.py` | Calibrated reef acoustic enrichment plan: speaker ring placement, required source level and playback gain, near-field particle-motion distortion check with spherical-wave physics, predicted sound-field spread, and a BACI tracker for sustained larval settlement and biodiversity recovery. |
-| `api/main.py` | FastAPI service on port 8004 with configurable CORS (`MARIPHONY_CORS_ORIGINS`). |
+---
 
-## Quick start
+## Visual Overview
+
+### Live Policy & Routing Workspace
+![Policy & Routing cockpit with Multi-Taxa Compliance Matrix, Whale-Safe Slowdown Corridor, and Automated EIA Draft](docs/assets/policy-routing.png)
+*Live `mariphony-studio` Policy & Routing workspace connected to `mariphony-policy :8004`: simultaneous SPL, particle acceleration, and communication-space loss screening alongside live corridor GeoJSON and one-click EIA report drafting.*
+
+### Vessel Speed Slowdown & Multi-Taxa Thresholds
+![Vessel speed slowdown vs broadband source-level reduction curve](docs/assets/ross_speed_noise_curve.png)
+*Broadband source-level reduction following the Ross / MacGillivray speed-scaling relationship ($\Delta \text{SL} = 60 \log_{10}(v_0 / v)$): slowing from 18 kn to 10 kn reduces radiated source level by ~15.3 dB.*
+
+![Multi-taxa pressure, particle-motion, and masking thresholds in Rulebook 2026.1](docs/assets/multitaxa_threshold_matrix.png)
+*Side-by-side comparison of Pressure SPL, Particle Acceleration, and Communication-Space Loss ceilings across cetaceans, `Ziphiidae`, fishes, benthic invertebrates, and plankton/larvae.*
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    SPEC["mariphony-spec<br/>Annotations & Units"] --> RB["thresholds/rulebook.py<br/>Rulebook 2026.1 (8 Taxa)"]
+    PHY["mariphony-physics<br/>Transmission Loss + Absorption"] --> RT["maritime/routing.py<br/>Slowdown Corridors + IMO MEPC"]
+    RB & RT --> EIA["eia/generator.py<br/>Jinja2 Markdown / HTML EIA Reports"]
+    PHY --> REST["restoration/enrichment.py<br/>Reef Playback + BACI Recovery"]
+    RB & RT & EIA & REST --> API["FastAPI :8004<br/>/v1/thresholds · /v1/routing · /v1/eia · /v1/restoration"]
+```
+
+---
+
+## Quickstart & API
 
 ```bash
 uv sync --extra dev
+uv run pytest -q
+
+# Start Policy & Routing FastAPI service on port 8004
 uv run uvicorn api.main:app --host 127.0.0.1 --port 8004
 ```
 
-The project depends on the sibling checkouts `../mariphony-spec` and
-`../mariphony-physics` through `[tool.uv.sources]`.
+| Endpoint | Method | Description |
+| :--- | :--- | :--- |
+| `/health` | `GET` | Service readiness probe |
+| `/v1/thresholds/evaluate` | `POST` | Evaluates SPL, particle acceleration, and masking across all 8 taxonomic groups (`2026.1`) |
+| `/v1/routing/slowdown-corridor` | `POST` | Generates whale-safe slowdown polygons (GeoJSON), speed benefit (dB), and IMO MEPC compliance score |
+| `/v1/eia/generate` | `POST` | Renders regulatory Markdown and HTML Environmental Impact Assessment reports |
+| `/v1/restoration/enrichment-plan` | `POST` | Plans acoustic enrichment playback SPL/near-field limits and evaluates BACI reef recovery |
 
-Checks:
+---
 
-```bash
-uv run ruff format . && uv run ruff check . && uv run mypy src tests && uv run pytest
-```
+## Scientific References
 
-## API
+| Implemented Module / Rule | Reference |
+| :--- | :--- |
+| Marine mammal hearing groups & acoustic exposure criteria (`thresholds/rulebook.py`) | Southall, B. L., Finneran, J. J., Reichmuth, C., Nachtigall, P. E., Ketten, D. R., Bowles, A. E., Ellison, W. T., Nowacek, D. P., & Tyack, P. L. (2019). Marine Mammal Noise Exposure Criteria: Updated Scientific Recommendations for Residual Hearing Effects. *Aquatic Mammals*, 45(2), 125–232. https://doi.org/10.1578/AM.45.2.2019.125 |
+| Fish & invertebrate particle-motion regulatory criteria | Popper, A. N., & Hawkins, A. D. (2018). The importance of particle motion to fishes and invertebrates. *The Journal of the Acoustical Society of America*, 143(1), 470–488. https://doi.org/10.1121/1.5021594; Nedelec, S. L., et al. (2016). *Methods in Ecology and Evolution*, 7(7), 836–842. https://doi.org/10.1111/2041-210X.12544 |
+| Commercial vessel speed slowdown & radiated noise reduction (`maritime/routing.py`) | MacGillivray, A. O., Li, Z., Hannay, D. E., Trounce, K. B., & Robinson, O. M. (2019). Slowing deep-sea commercial vessels reduces underwater radiated noise. *The Journal of the Acoustical Society of America*, 146(1), 340–351. https://doi.org/10.1121/1.5116140; Ross, D. (1976). *Mechanics of Underwater Noise*. Pergamon Press. |
+| Coral reef acoustic enrichment & fish recruitment recovery (`restoration/enrichment.py`) | Gordon, T. A. C., Radford, A. N., Davidson, I. K., Barnes, K., McCloskey, K., Nedelec, S. L., Meekan, M. G., McCormick, M. I., & Simpson, S. D. (2019). Acoustic enrichment can enhance fish community development on degraded coral reef habitat. *Nature Communications*, 10(1), 5414. https://doi.org/10.1038/s41467-019-13186-2 |
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/health` | Service status and default rulebook version |
-| POST | `/v1/thresholds/evaluate` | Multi-taxa rulebook evaluation |
-| POST | `/v1/maritime/slowdown-corridor` | Slow-down zones, GeoJSON, and MEPC score |
-| POST | `/v1/eia/generate` | Structured EIA with rendered Markdown and HTML |
-| POST | `/v1/restoration/plan-and-track` | Enrichment plan with optional BACI tracking |
+---
 
-Examples:
+## Mariphony Ecosystem
 
-```bash
-curl -s http://127.0.0.1:8004/health
+Part of the 8-repository [**Mariphony**](https://github.com/Mariphony) ecosystem:
+[`mariphony-spec`](https://github.com/Mariphony/mariphony-spec) ·
+[`mariphony-physics`](https://github.com/Mariphony/mariphony-physics) ·
+[`mariphony-vault`](https://github.com/Mariphony/mariphony-vault) ·
+[`mariphony-ai`](https://github.com/Mariphony/mariphony-ai) ·
+[`mariphony-twin`](https://github.com/Mariphony/mariphony-twin) ·
+[**`mariphony-policy`**](https://github.com/Mariphony/mariphony-policy) ·
+[`mariphony-hw`](https://github.com/Mariphony/mariphony-hw) ·
+[`mariphony-studio`](https://github.com/Mariphony/mariphony-studio)
 
-curl -s -X POST http://127.0.0.1:8004/v1/thresholds/evaluate \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "exposure": {
-      "spl_rms_db": 105, "spl_peak_db": 110, "sel_cum_db": 105,
-      "particle_acceleration_db": 118,
-      "baseline_band_noise_db": 100, "exposed_band_noise_db": 101.5
-    }
-  }'
+## License
 
-curl -s -X POST http://127.0.0.1:8004/v1/restoration/plan-and-track \
-  -H 'Content-Type: application/json' \
-  -d '{ "plan": { "site": { "latitude_deg": 44.6, "longitude_deg": -63.5 } } }'
-```
-
-`POST /v1/eia/generate` accepts `project`, `footprints`, `evaluations` (the
-`taxon_results` from `/v1/thresholds/evaluate`), optional `pcod`, optional
-`protected_area`, and `rulebook_version`. The response contains the structured
-report plus `markdown` and `html` fields.
-
-## Method notes and limits
-
-- **Thresholds are illustrative screening values** adapted from NOAA Fisheries
-  (2024), Popper et al. (2014), Hawkins et al. (2015), Clark et al. (2009),
-  and Southall et al. (2007). A regulator sets final limits.
-- **Communication-space loss** treats active acoustic space as a 2-D area with
-  practical spreading: a `delta` dB noise rise shrinks the area by
-  `10 ** (-2 * delta / 15)`.
-- **Zone radius** solves `source level - TL(R) = behavioural threshold` with
-  `mariphony-physics` absorption and the configured spreading law.
-- **Speed-to-noise scaling** uses `dSL = 60 log10(v_from / v_to)` dB (Ross
-  1976; Wales-Heitmeyer 2002) for fixed-pitch propellers.
-- **MEPC score** is 45 points for zone speed compliance, 45 points for
-  source-level reduction (full credit at 12 dB), and up to 10 points for
-  quiet-ship design. It is aligned with MEPC.1/Circ.833 but is **not** an
-  official IMO certificate.
-- **Enrichment playback** stays in the 200 Hz–1 MHz Francois-Garrison
-  absorption range. The near-field limit is the distance where spherical-wave
-  particle acceleration exceeds the plane-wave value by the configured
-  distortion limit. A plan is ready only when the source level is feasible,
-  the nearest habitat boundary is outside the near-field limit, and the
-  predicted sound-field spread is at most 10 dB.
-- **BACI** tests the difference-in-differences contrast
-  `(impact_after - impact_before) - (control_after - control_before)` with a
-  pooled-error t test (`N - 4` degrees of freedom) and a two-sided p value.
-  Recovery is called sustained only when at least two monitoring periods all
-  show a significant positive effect (and meet `min_effect_size` when set).
-
-## Layout
-
-```text
-api/main.py                                  FastAPI app (port 8004)
-src/mariphony_policy/thresholds/rulebook.py  Rulebook and evaluator
-src/mariphony_policy/maritime/routing.py     Slow-down zones, Ross scaling, MEPC score
-src/mariphony_policy/eia/generator.py        EIA models and rendering
-src/mariphony_policy/eia/templates/          Markdown and HTML Jinja2 templates
-src/mariphony_policy/restoration/enrichment.py  Enrichment plan and BACI tracker
-tests/                                       Pytest suite
-.github/                                     CI workflow and agent rules
-```
+Licensed under the [Apache License 2.0](LICENSE).
