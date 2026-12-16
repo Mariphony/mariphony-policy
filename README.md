@@ -1,36 +1,29 @@
 # mariphony-policy
 
-**Multi-taxa marine noise threshold rulebook (pressure + particle motion + masking), dynamic whale-safe ship routing API, automated EIA report generator, and coral reef acoustic enrichment tools.**
+<p>
+  <img src="https://img.shields.io/badge/release-v0.1.1-0F0F12?style=flat-square&labelColor=09090B&color=38BDF8" alt="v0.1.1" />
+  <img src="https://img.shields.io/badge/service-FastAPI%20%3A8004-0F0F12?style=flat-square&labelColor=09090B&color=F43F5E" alt="FastAPI :8004" />
+  <img src="https://img.shields.io/badge/rulebook-2026.1%20(8%20Taxa)-0F0F12?style=flat-square&labelColor=09090B&color=F59E0B" alt="Rulebook 2026.1" />
+  <img src="https://img.shields.io/badge/tests-53%20passing-0F0F12?style=flat-square&labelColor=09090B&color=10B981" alt="53 tests" />
+</p>
 
-Legacy marine noise regulations focus almost exclusively on pressure-only hearing injury thresholds for marine mammals, overlooking particle-motion impacts on fishes and invertebrates, communication-space masking, and operational speed-reduction compliance. `mariphony-policy` codifies Rulebook `2026.1` across 8 taxonomic groups, plans real-time whale-safe slowdown corridors with IMO MEPC scoring, generates submission-ready Markdown/HTML Environmental Impact Assessments, and plans BACI reef acoustic restoration playbacks via FastAPI (`:8004`).
+**Multi-taxa marine noise threshold rulebook (pressure + particle motion + masking), dynamic whale-safe ship routing API, automated EIA generator, and coral reef acoustic enrichment tools.**
+
+![Policy & Routing cockpit with Multi-Taxa Compliance Matrix, Whale-Safe Slowdown Corridor, and Automated EIA Draft](docs/assets/policy-routing.png)
+
+Legacy marine noise regulations focus almost exclusively on pressure-only hearing injury limits for marine mammals. `mariphony-policy` codifies Rulebook `2026.1` across 8 taxonomic groups, computes real-time whale-safe slowdown corridors with IMO MEPC scoring, renders Markdown/HTML Environmental Impact Assessments, and plans BACI reef acoustic enrichment.
 
 ---
 
-## Visual Overview
+## Scientific Figures & Live Demo
 
-### Live Policy & Routing Workspace
-![Policy & Routing cockpit with Multi-Taxa Compliance Matrix, Whale-Safe Slowdown Corridor, and Automated EIA Draft](docs/assets/policy-routing.png)
-*Live `mariphony-studio` Policy & Routing workspace connected to `mariphony-policy :8004`: simultaneous SPL, particle acceleration, and communication-space loss screening alongside live corridor GeoJSON and one-click EIA report drafting.*
-
-### Vessel Speed Slowdown & Multi-Taxa Thresholds
 ![Vessel speed slowdown vs broadband source-level reduction curve](docs/assets/ross_speed_noise_curve.png)
 *Broadband source-level reduction following the Ross / MacGillivray speed-scaling relationship ($\Delta \text{SL} = 60 \log_{10}(v_0 / v)$): slowing from 18 kn to 10 kn reduces radiated source level by ~15.3 dB.*
 
 ![Multi-taxa pressure, particle-motion, and masking thresholds in Rulebook 2026.1](docs/assets/multitaxa_threshold_matrix.png)
 *Side-by-side comparison of Pressure SPL, Particle Acceleration, and Communication-Space Loss ceilings across cetaceans, `Ziphiidae`, fishes, benthic invertebrates, and plankton/larvae.*
 
----
-
-## Architecture
-
-```mermaid
-flowchart LR
-    SPEC["mariphony-spec<br/>Annotations & Units"] --> RB["thresholds/rulebook.py<br/>Rulebook 2026.1 (8 Taxa)"]
-    PHY["mariphony-physics<br/>Transmission Loss + Absorption"] --> RT["maritime/routing.py<br/>Slowdown Corridors + IMO MEPC"]
-    RB & RT --> EIA["eia/generator.py<br/>Jinja2 Markdown / HTML EIA Reports"]
-    PHY --> REST["restoration/enrichment.py<br/>Reef Playback + BACI Recovery"]
-    RB & RT & EIA & REST --> API["FastAPI :8004<br/>/v1/thresholds · /v1/routing · /v1/eia · /v1/restoration"]
-```
+![Live Ocean Twin & Policy Slowdown Corridor Demo](docs/assets/demo-twin-policy.gif)
 
 ---
 
@@ -39,18 +32,21 @@ flowchart LR
 ```bash
 uv sync --extra dev
 uv run pytest -q
-
-# Start Policy & Routing FastAPI service on port 8004
 uv run uvicorn api.main:app --host 127.0.0.1 --port 8004
 ```
+
+<details>
+<summary><strong>REST API Endpoints (<code>:8004</code>)</strong></summary>
 
 | Endpoint | Method | Description |
 | :--- | :--- | :--- |
 | `/health` | `GET` | Service readiness probe |
 | `/v1/thresholds/evaluate` | `POST` | Evaluates SPL, particle acceleration, and masking across all 8 taxonomic groups (`2026.1`) |
-| `/v1/routing/slowdown-corridor` | `POST` | Generates whale-safe slowdown polygons (GeoJSON), speed benefit (dB), and IMO MEPC compliance score |
+| `/v1/routing/slowdown-corridor` | `POST` | Generates whale-safe slowdown polygons (GeoJSON), speed benefit (dB), and IMO MEPC score |
 | `/v1/eia/generate` | `POST` | Renders regulatory Markdown and HTML Environmental Impact Assessment reports |
 | `/v1/restoration/enrichment-plan` | `POST` | Plans acoustic enrichment playback SPL/near-field limits and evaluates BACI reef recovery |
+
+</details>
 
 ---
 
@@ -65,18 +61,4 @@ uv run uvicorn api.main:app --host 127.0.0.1 --port 8004
 
 ---
 
-## Mariphony Ecosystem
-
-Part of the 8-repository [**Mariphony**](https://github.com/Mariphony) ecosystem:
-[`mariphony-spec`](https://github.com/Mariphony/mariphony-spec) ·
-[`mariphony-physics`](https://github.com/Mariphony/mariphony-physics) ·
-[`mariphony-vault`](https://github.com/Mariphony/mariphony-vault) ·
-[`mariphony-ai`](https://github.com/Mariphony/mariphony-ai) ·
-[`mariphony-twin`](https://github.com/Mariphony/mariphony-twin) ·
-[**`mariphony-policy`**](https://github.com/Mariphony/mariphony-policy) ·
-[`mariphony-hw`](https://github.com/Mariphony/mariphony-hw) ·
-[`mariphony-studio`](https://github.com/Mariphony/mariphony-studio)
-
-## License
-
-Licensed under the [Apache License 2.0](LICENSE).
+**Mariphony Ecosystem:** [`mariphony-spec`](https://github.com/Mariphony/mariphony-spec) · [`mariphony-physics`](https://github.com/Mariphony/mariphony-physics) · [`mariphony-vault`](https://github.com/Mariphony/mariphony-vault) · [`mariphony-ai`](https://github.com/Mariphony/mariphony-ai) · [`mariphony-twin`](https://github.com/Mariphony/mariphony-twin) · [**`mariphony-policy`**](https://github.com/Mariphony/mariphony-policy) · [`mariphony-hw`](https://github.com/Mariphony/mariphony-hw) · [`mariphony-studio`](https://github.com/Mariphony/mariphony-studio) · [Apache-2.0](LICENSE)
