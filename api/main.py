@@ -9,7 +9,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
 from mariphony_policy.eia import EiaReport, EiaRequest, generate_eia_report
-from mariphony_policy.maritime import RoutingRequest, RoutingResult, plan_slowdown_corridor
+from mariphony_policy.maritime.routing import (
+    LocalizationCorridorRequest,
+    LocalizationCorridorResult,
+    RoutingRequest,
+    RoutingResult,
+    plan_corridor_from_localization,
+    plan_slowdown_corridor,
+)
 from mariphony_policy.restoration import (
     BaciRequest,
     BaciTrackingResult,
@@ -178,6 +185,20 @@ def create_app() -> FastAPI:
     def slowdown_corridor(payload: RoutingRequest) -> RoutingResult:
         """Build dynamic slow-down zones and an MEPC compliance score."""
         return plan_slowdown_corridor(payload)
+
+    @application.post(
+        "/v1/maritime/corridor-from-localization",
+        response_model=LocalizationCorridorResult,
+        tags=["maritime"],
+    )
+    def corridor_from_localization(
+        payload: LocalizationCorridorRequest,
+    ) -> LocalizationCorridorResult:
+        """Build an uncertainty-padded slowdown corridor from a localized whale."""
+        try:
+            return plan_corridor_from_localization(payload)
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
 
     @application.post(
         "/v1/eia/generate",

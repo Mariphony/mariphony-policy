@@ -597,7 +597,7 @@ wheels = [
 [[package]]
 name = "mariphony-physics"
 version = "0.1.0"
-source = { git = "https://github.com/Mariphony/mariphony-physics.git#2b714c6aa78981140a701389963079dd59feda26" }
+source = { git = "https://github.com/Mariphony/mariphony-physics.git#42afc7cda12edb2ff4f755246cc6c966209ef94c" }
 dependencies = [
     { name = "mariphony-spec" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },

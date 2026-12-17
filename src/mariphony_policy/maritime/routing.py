@@ -974,3 +974,149 @@ def plan_slowdown_corridor(request: RoutingRequest) -> RoutingResult:
             "Aligned with MEPC.1/Circ.906/Rev.1 (2024); not an official IMO certificate.",
         ),
     )
+
+
+class BearingObservation(BaseModel):
+    """Single vector-sensor 2D bearing observation in local ENU meters."""
+
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    sensor_x_m: float
+    sensor_y_m: float
+    azimuth_deg: float = Field(ge=0.0, lt=360.0)
+
+
+class LocalizationCorridorRequest(BaseModel):
+    """Closed-loop localized whale position or bearings to slowdown corridor."""
+
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    anchor_latitude_deg: float = Field(ge=-89.0, le=89.0)
+    anchor_longitude_deg: float = Field(ge=-180.0, le=180.0)
+    localized_enu_xyz_m: tuple[float, float, float] | None = None
+    sigma_xy_m: float = Field(default=0.0, ge=0.0, le=50_000.0)
+    bearings: list[BearingObservation] | None = Field(default=None, min_length=2)
+    bearing_sigma_deg: float = Field(default=2.0, gt=0.0, le=45.0)
+    padding_sigma_multiplier: float = Field(default=2.0, ge=0.0, le=5.0)
+    cetacean_group: CetaceanGroup = CetaceanGroup.BALEEN_WHALE
+    vessel: VesselProfile = Field(default_factory=VesselProfile)
+    limits: SlowdownLimits = Field(default_factory=SlowdownLimits)
+    propagation: PropagationModel = Field(default_factory=PropagationModel)
+
+    @model_validator(mode="after")
+    def _require_position_or_bearings(self) -> Self:
+        if self.localized_enu_xyz_m is None and self.bearings is None:
+            msg = "Provide either localized_enu_xyz_m or at least two bearings"
+            raise ValueError(msg)
+        return self
+
+
+class LocalizationCorridorResult(BaseModel):
+    """Uncertainty-padded whale-safe slowdown corridor from acoustic localization."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    whale_latitude_deg: float
+    whale_longitude_deg: float
+    whale_depth_m: float
+    base_radius_m: float = Field(gt=0.0)
+    uncertainty_padding_m: float = Field(ge=0.0)
+    padded_radius_m: float = Field(gt=0.0)
+    recommended_speed_limit_kn: float = Field(gt=0.0)
+    source_level_reduction_db: float
+    corridor_geojson: GeoJsonFeatureCollection
+
+
+def enu_to_wgs84(
+    anchor_lat_deg: float,
+    anchor_lon_deg: float,
+    east_m: float,
+    north_m: float,
+) -> tuple[float, float]:
+    """Convert local ENU meters (East, North) to WGS84 (lat, lon) degrees."""
+    earth_r_m = 6_371_008.8
+    d_lat = degrees(north_m / earth_r_m)
+    cos_lat = max(cos(radians(anchor_lat_deg)), 1e-6)
+    d_lon = degrees(east_m / (earth_r_m * cos_lat))
+    lat = max(-90.0, min(90.0, anchor_lat_deg + d_lat))
+    lon = ((anchor_lon_deg + d_lon + 180.0) % 360.0) - 180.0
+    return lat, lon
+
+
+def plan_corridor_from_localization(
+    request: LocalizationCorridorRequest,
+) -> LocalizationCorridorResult:
+    """Build an uncertainty-padded GeoJSON slowdown corridor from a localized whale."""
+    from mariphony_physics.localization import triangulate_bearings_2d
+
+    if request.localized_enu_xyz_m is not None:
+        east_m, north_m, up_m = request.localized_enu_xyz_m
+        depth_m = abs(up_m)
+        sigma_xy = request.sigma_xy_m
+    else:
+        assert request.bearings is not None
+        sensors_xy = [[b.sensor_x_m, b.sensor_y_m] for b in request.bearings]
+        azimuths = [b.azimuth_deg for b in request.bearings]
+        tri = triangulate_bearings_2d(
+            sensors_xy,
+            azimuths,
+            bearing_sigma_deg=request.bearing_sigma_deg,
+        )
+        east_m, north_m = tri.position_xy_m
+        depth_m = 50.0
+        sigma_xy = max(request.sigma_xy_m, tri.sigma_major_m)
+
+    whale_lat, whale_lon = enu_to_wgs84(
+        request.anchor_latitude_deg,
+        request.anchor_longitude_deg,
+        east_m,
+        north_m,
+    )
+
+    prop = request.propagation
+    base_radius = propagation_radius_m(
+        prop.vessel_source_level_db,
+        prop.behavioural_threshold_db,
+        frequency_hz=prop.frequency_hz,
+        water=prop.water,
+        spreading_log10=prop.spreading_log10,
+        max_range_m=prop.max_range_m,
+    )
+    padding_m = request.padding_sigma_multiplier * sigma_xy
+    padded_radius = base_radius + padding_m
+
+    limit_kn = request.limits.limit_for(request.cetacean_group)
+    sl_red = round(
+        source_level_reduction_db(request.vessel.reference_speed_kn, limit_kn),
+        2,
+    )
+    coords = circle_polygon(whale_lat, whale_lon, padded_radius)
+    lons = [pt[0] for pt in coords[0]]
+    lats = [pt[1] for pt in coords[0]]
+    feature = GeoJsonFeature(
+        id="DSZ-LOC-001",
+        geometry=GeoJsonPolygon(coordinates=coords),
+        properties={
+            "cetacean_group": request.cetacean_group.value,
+            "base_radius_m": round(base_radius, 2),
+            "uncertainty_padding_m": round(padding_m, 2),
+            "padded_radius_m": round(padded_radius, 2),
+            "recommended_speed_limit_kn": limit_kn,
+            "source_level_reduction_db": sl_red,
+        },
+    )
+    collection = GeoJsonFeatureCollection(
+        features=[feature],
+        bbox=(min(lons), min(lats), max(lons), max(lats)),
+    )
+    return LocalizationCorridorResult(
+        whale_latitude_deg=whale_lat,
+        whale_longitude_deg=whale_lon,
+        whale_depth_m=depth_m,
+        base_radius_m=base_radius,
+        uncertainty_padding_m=padding_m,
+        padded_radius_m=padded_radius,
+        recommended_speed_limit_kn=limit_kn,
+        source_level_reduction_db=sl_red,
+        corridor_geojson=collection,
+    )
