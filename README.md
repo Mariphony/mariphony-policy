@@ -1,7 +1,7 @@
 # mariphony-policy
 
 <p>
-  <img src="https://img.shields.io/badge/release-v0.2.0--dev-0F0F12?style=flat-square&labelColor=09090B&color=38BDF8" alt="v0.2.0-dev" />
+  <img src="https://img.shields.io/badge/release-v0.2.0--dev-0F0F12?style=flat-square&labelColor=09090B&color=38BDF8" alt="v0.2.0-dev" /> [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25317159.svg)](https://doi.org/10.5281/zenodo.25317159)
   <img src="https://img.shields.io/badge/service-FastAPI%20%3A8004-0F0F12?style=flat-square&labelColor=09090B&color=F43F5E" alt="FastAPI :8004" />
   <img src="https://img.shields.io/badge/weighting-NMFS%202024%20v3.0%20%2B%20Southall%202019-0F0F12?style=flat-square&labelColor=09090B&color=38BDF8" alt="NMFS 2024 v3.0 + Southall 2019" />
   <img src="https://img.shields.io/badge/rulebook-2026.1%20(8%20Taxa)-0F0F12?style=flat-square&labelColor=09090B&color=F59E0B" alt="Rulebook 2026.1" />
