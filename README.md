@@ -55,6 +55,7 @@ uv run uvicorn api.main:app --host 127.0.0.1 --port 8004
 | `/health` | `GET` | Service readiness probe |
 | `/v1/thresholds/evaluate` | `POST` | Evaluates SPL, particle acceleration, masking (`2026.1`), and optional band spectra against NMFS 2024 v3.0 + Southall 2019 weighted `SEL_24h` / `L_p,0-pk` |
 | `/v1/maritime/slowdown-corridor` | `POST` | Generates whale-safe slowdown polygons (GeoJSON), speed benefit (dB), and IMO MEPC score |
+| `/v1/maritime/corridor-from-localization` | `POST` | Converts localized ENU whale fixes or 2+ vector-sensor bearings into `2σ` uncertainty-padded WGS84 GeoJSON slowdown corridors + Ross dB savings |
 | `/v1/eia/generate` | `POST` | Renders regulatory Markdown and HTML Environmental Impact Assessment reports |
 | `/v1/restoration/plan-and-track` | `POST` | Plans acoustic enrichment playback SPL/near-field limits and evaluates BACI reef recovery |
 
